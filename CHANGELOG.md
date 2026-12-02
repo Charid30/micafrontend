@@ -12,6 +12,16 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.6.0] – 02/12/2026
+
+### Permissions : plusieurs dépôts pour un même module
+- Fenêtre des permissions : les dépôts se cochent un par un, avec les raccourcis « Tous les dépôts »,
+  « Tous les int. » et « Tous les ext. » (aucun dépôt coché = tous les dépôts).
+
+### Stocks dépôts extérieurs : un seul bouton « Enregistrer »
+- Un seul bouton en haut de la page, comme pour les dépôts intérieurs. Seuls les dépôts modifiés
+  (badge « Non enregistré ») sont envoyés : les autres gardent leur heure de saisie dans le suivi des saisies.
+
 ## [2.5.0] – 26/11/2026
 
 ### Veille marché : semaine N-1 reprise automatiquement

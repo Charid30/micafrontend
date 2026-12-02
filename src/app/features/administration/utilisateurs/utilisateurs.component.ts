@@ -91,7 +91,8 @@ export class UtilisateursComponent implements OnInit {
   showPermModal = false;
   permUser: any = null;
   currentPerms: Record<string, string> = {};
-  currentDepots: Record<string, number | null> = {};
+  // Depots autorises par module (vide = tous les depots)
+  currentDepots: Record<string, number[]> = {};
   depotModules = DEPOT_MODULES;
 
   // Reset password modal
@@ -249,12 +250,16 @@ export class UtilisateursComponent implements OnInit {
     this.permUser = user;
     this.currentPerms = {};
     this.currentDepots = {};
-    this.modulesList.forEach(m => { this.currentPerms[m.key] = 'NONE'; this.currentDepots[m.key] = null; });
+    this.modulesList.forEach(m => { this.currentPerms[m.key] = 'NONE'; this.currentDepots[m.key] = []; });
     this.http.get<any[]>(`${API}/utilisateurs/${user.id}/permissions`).subscribe({
       next: (perms) => {
+        // Une ligne par depot autorise ; une ligne sans depot = tous les depots
+        const tous = new Set(perms.filter(p => !p.depot_id).map(p => p.module));
         perms.forEach(p => {
           this.currentPerms[p.module] = p.action;
-          this.currentDepots[p.module] = p.depot_id || null;
+          if (p.depot_id && !tous.has(p.module) && !this.currentDepots[p.module].includes(p.depot_id)) {
+            this.currentDepots[p.module].push(p.depot_id);
+          }
         });
         this.showPermModal = true;
         this.cdr.detectChanges();
@@ -265,8 +270,24 @@ export class UtilisateursComponent implements OnInit {
 
   getPermAction(module: string): string { return this.currentPerms[module] || 'NONE'; }
   setPermAction(module: string, action: string): void { this.currentPerms[module] = action; this.cdr.detectChanges(); }
-  getPermDepot(module: string): number | null { return this.currentDepots[module] ?? null; }
-  setPermDepot(module: string, depotId: number | null): void { this.currentDepots[module] = depotId; this.cdr.detectChanges(); }
+  tousDepots(module: string): boolean { return !(this.currentDepots[module] || []).length; }
+  depotCoche(module: string, depotId: number): boolean { return (this.currentDepots[module] || []).includes(depotId); }
+  // Coche ou decoche un depot ; aucun depot coche = tous les depots
+  basculerDepot(module: string, depotId: number): void {
+    const ids = this.currentDepots[module] || [];
+    this.currentDepots[module] = ids.includes(depotId) ? ids.filter(i => i !== depotId) : [...ids, depotId];
+    this.cdr.detectChanges();
+  }
+  // Raccourci : tous les depots d'un type (null = aucune limite)
+  choisirDepots(module: string, type: string | null): void {
+    this.currentDepots[module] = type ? this.depots.filter(d => d.type === type).map(d => d.id) : [];
+    this.cdr.detectChanges();
+  }
+  depotsDuType(module: string, type: string): boolean {
+    const ids = this.depots.filter(d => d.type === type).map(d => d.id);
+    const choisis = this.currentDepots[module] || [];
+    return ids.length > 0 && choisis.length === ids.length && ids.every(i => choisis.includes(i));
+  }
 
   async savePermissions(): Promise<void> {
     if (!(await this.dialog.confirmerEnregistrement(`les permissions de « ${this.permUser.username} »`, 'Les droits de cet utilisateur seront modifiés dès sa prochaine action.'))) return;
@@ -274,7 +295,7 @@ export class UtilisateursComponent implements OnInit {
     const permissions = this.modulesList.map(m => ({
       module: m.key,
       action: this.currentPerms[m.key] || 'NONE',
-      depot_id: this.currentDepots[m.key] || null,
+      depot_ids: this.currentDepots[m.key] || [],
     }));
     this.http.post(`${API}/utilisateurs/${this.permUser.id}/permissions`, { permissions }).subscribe({
       next: () => {

@@ -365,16 +365,33 @@
               d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
-          <span class="text-xs text-gray-500">Dépôt :</span>
-          <select
-            [ngModel]="getPermDepot(m.key)"
-            (ngModelChange)="setPermDepot(m.key, $event ? +$event : null)"
-            class="text-xs border rounded px-2 py-1 flex-1 border-primary-200 text-primary-700">
-            <option [ngValue]="null">— Tous les dépôts —</option>
-            <option *ngFor="let d of depots" [ngValue]="d.id">
-              {{ d.libelle }} ({{ d.type === 'INTERIEUR' ? 'Int.' : 'Ext.' }})
-            </option>
-          </select>
+          <span class="text-xs text-gray-500">Dépôts :</span>
+          <div class="flex flex-wrap gap-1.5 flex-1">
+            <button type="button" (click)="choisirDepots(m.key, null)"
+              class="text-xs rounded-full border px-2.5 py-0.5"
+              [ngClass]="tousDepots(m.key) ? 'bg-primary-700 border-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-primary-50'">
+              Tous les dépôts
+            </button>
+            <button type="button" (click)="choisirDepots(m.key, 'INTERIEUR')"
+              class="text-xs rounded-full border px-2.5 py-0.5"
+              [ngClass]="depotsDuType(m.key, 'INTERIEUR') ? 'bg-primary-700 border-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-primary-50'">
+              Tous les int.
+            </button>
+            <button type="button" (click)="choisirDepots(m.key, 'EXTERIEUR')"
+              class="text-xs rounded-full border px-2.5 py-0.5"
+              [ngClass]="depotsDuType(m.key, 'EXTERIEUR') ? 'bg-primary-700 border-primary-700 text-white' : 'border-primary-200 text-primary-700 hover:bg-primary-50'">
+              Tous les ext.
+            </button>
+          </div>
+        </div>
+        <!-- Depots coches un par un (aucun coche = tous les depots) -->
+        <div *ngIf="depotModules.has(m.key) && getPermAction(m.key) !== 'NONE'"
+          class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 pl-6">
+          <label *ngFor="let d of depots" class="flex items-center gap-2 text-xs text-primary-700 cursor-pointer">
+            <input type="checkbox" class="accent-primary-700"
+              [checked]="depotCoche(m.key, d.id)" (change)="basculerDepot(m.key, d.id)"/>
+            {{ d.libelle }} <span class="text-gray-400">({{ d.type === 'INTERIEUR' ? 'Int.' : 'Ext.' }})</span>
+          </label>
         </div>
       </div>
     </div>

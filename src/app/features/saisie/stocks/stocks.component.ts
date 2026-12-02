@@ -33,7 +33,6 @@ export class StocksComponent implements OnInit {
   loading = true;
   saving = false;
   /** Depot exterieur en cours d'enregistrement (chaque depot exterieur s'enregistre separement) */
-  depotEnregistre: number | null = null;
   /** Valeurs recues du serveur au dernier chargement (depot|produit) : distingue ce qui est en cours de saisie */
   private valeursChargees = new Map<string, { stock_bacs: any; action: any }>();
   archiving = false;
@@ -113,11 +112,11 @@ export class StocksComponent implements OnInit {
   ngOnInit(): void { this.charger(); }
 
   // Saisies pas encore enregistrees (valeur differente de celle du serveur), pour les conserver au rechargement
-  private brouillons(exclure: number | null): Map<string, { stock_bacs: any; action: any }> {
+  private brouillons(exclure: number[]): Map<string, { stock_bacs: any; action: any }> {
     const b = new Map<string, { stock_bacs: any; action: any }>();
     if (this.jourVu || this.consultation) return b;
     for (const d of [...this.depotsInterieurs, ...this.depotsExterieurs]) {
-      if (d.depot_id === exclure) continue;
+      if (exclure.includes(d.depot_id)) continue;
       for (const l of d.lignes) {
         const cle = `${d.depot_id}|${l.produit_id}`;
         const v = this.valeursChargees.get(cle);
@@ -130,8 +129,8 @@ export class StocksComponent implements OnInit {
     return b;
   }
 
-  /** exclure : depot qui vient d'etre enregistre (ses valeurs sont celles du serveur) */
-  charger(exclure: number | null = null): void {
+  /** exclure : depots qui viennent d'etre enregistres (leurs valeurs sont celles du serveur) */
+  charger(exclure: number[] = []): void {
     const enCours = this.brouillons(exclure);
     this.loading = !this.direct.silencieux;
     const params: Record<string, string> = this.jourVu ? { date: this.jourVu } : {};
@@ -367,11 +366,6 @@ export class StocksComponent implements OnInit {
     });
   }
 
-  /** Bouton « Enregistrer » d'un depot exterieur : visible pour qui peut saisir ce depot ou les actions */
-  peutEnregistrerDepot(depot: any): boolean {
-    return !this.consultation && !this.estPublie && (this.peutSaisir(depot.depot_id) || this.droits.actions);
-  }
-
   /** Depot exterieur avec une saisie pas encore enregistree */
   depotModifie(depot: any): boolean {
     return depot.lignes.some((l: any) => {
@@ -384,13 +378,15 @@ export class StocksComponent implements OnInit {
   }
 
   // ── Sauvegarde : chaque utilisateur n'envoie que les champs de son droit
-  // Depots exterieurs : un depot a la fois (heure de saisie propre a chaque depot dans le suivi des saisies)
-  async onSave(depot: any = null): Promise<void> {
+  // Depots exterieurs : un seul bouton, mais seuls les depots modifies sont envoyes ; les autres gardent
+  // leur heure de saisie dans le suivi des saisies
+  async onSave(): Promise<void> {
     if (this.consultation) return; // jour passé : lecture seule
     const vide = (v: any) => v === null || v === undefined || v === '';
+    const modifies = this.interieur ? [] : this.depotsExterieurs.filter(d => this.depotModifie(d));
+    if (!this.interieur && !modifies.length) { this.toast.info('Aucune modification à enregistrer.'); return; }
     const interieurs = this.depotsInterieurs.flatMap(d => this.lignesVisibles(d).map(l => ({ ...l, depot_id: d.depot_id, interieur: true })));
-    const exterieurs = this.depotsExterieurs.filter(d => !depot || d.depot_id === depot.depot_id)
-      .flatMap(d => d.lignes.map((l: any) => ({ ...l, depot_id: d.depot_id, interieur: false })));
+    const exterieurs = modifies.flatMap(d => d.lignes.map((l: any) => ({ ...l, depot_id: d.depot_id, interieur: false })));
     // Uniquement le perimetre de la page : une saisie interieure n'ecrase pas une saisie exterieure faite en parallele
     // Une ligne laissee vide n'est pas envoyee : elle n'ecrase pas le dernier stock saisi (ex. autre depot)
     const lignes = (this.interieur ? interieurs : exterieurs).map(l => ({
@@ -408,20 +404,17 @@ export class StocksComponent implements OnInit {
     }
     if (!lignes.length) { this.toast.error('Aucun stock saisi : renseignez au moins un produit.'); return; }
 
-    const nom = depot ? (depot.pays || depot.depot_libelle) : null;
-    if (!(await this.dialog.confirmerEnregistrement(nom ? `la saisie des stocks du jour pour ${nom}` : `la saisie des stocks ${this.interieur ? 'intérieurs' : 'extérieurs'} du jour`))) return;
+    const noms = modifies.map(d => d.pays || d.depot_libelle).join(', ');
+    if (!(await this.dialog.confirmerEnregistrement(noms ? `la saisie des stocks du jour pour ${noms}` : 'la saisie des stocks intérieurs du jour'))) return;
     this.saving = true;
-    this.depotEnregistre = depot?.depot_id ?? null;
     this.http.post(`${environment.apiUrl}/stocks/saisie`, { rapport_id: this.rapport.id, lignes }).subscribe({
       next: (res: any) => {
         this.saving = false;
-        this.depotEnregistre = null;
-        this.toast.success(nom ? `Stocks de ${nom} enregistrés.` : (res?.message || 'Saisie enregistrée avec succès.'));
-        this.charger(depot?.depot_id ?? null);
+        this.toast.success(noms ? `Stocks enregistrés : ${noms}.` : (res?.message || 'Saisie enregistrée avec succès.'));
+        this.charger(modifies.map(d => d.depot_id));
       },
       error: (err) => {
         this.saving = false;
-        this.depotEnregistre = null;
         this.toast.error(err.error?.message || 'Erreur lors de l\'enregistrement.');
         this.cdr.detectChanges();
       },
