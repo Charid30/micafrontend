@@ -93,17 +93,38 @@
             <th class="table-header">Agent</th>
             <th class="table-header">Email</th>
             <th class="table-header">Profil</th>
+            <th class="table-header whitespace-nowrap" [attr.aria-sort]="triConnexion ? 'descending' : 'none'">
+              <button type="button" (click)="triConnexion = !triConnexion"
+                class="inline-flex items-center gap-1 uppercase hover:underline"
+                [title]="triConnexion ? 'Revenir au tri par nom' : 'Trier du plus récent au plus ancien'">
+                Dernière connexion
+                <svg class="w-3.5 h-3.5" [class.opacity-40]="!triConnexion" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+              </button>
+            </th>
             <th class="table-header rounded-tr-lg">Actions</th>
           </tr>
         </thead>
         <tbody class="bg-white divide-y border-primary-50">
-          <tr *ngFor="let u of utilisateurs" class="table-row-hover">
+          <tr *ngFor="let u of utilisateursTries" class="table-row-hover">
             <td class="table-cell font-semibold text-primary-700">{{ u.username }}</td>
             <td class="table-cell">{{ u.agent?.nom }} {{ u.agent?.prenoms }}</td>
             <td class="table-cell text-xs text-gray-500">{{ u.email }}</td>
             <td class="table-cell">
               <span *ngIf="u.is_admin" class="badge-danger text-xs">Administrateur</span>
               <span *ngIf="!u.is_admin" class="badge-success text-xs">Utilisateur</span>
+            </td>
+            <td class="table-cell whitespace-nowrap">
+              <ng-container *ngIf="u.derniere_connexion_at; else jamaisConnecte">
+                <span class="inline-flex items-center gap-1.5 text-xs font-medium" [ngClass]="classeConnexion(u.derniere_connexion_at)"
+                  [title]="(u.derniere_connexion_at | date:'EEEE dd/MM/yyyy à HH:mm') + (u.derniere_connexion_ip ? ' — IP ' + u.derniere_connexion_ip : '')">
+                  <span class="w-1.5 h-1.5 rounded-full bg-current" aria-hidden="true"></span>
+                  {{ depuis(u.derniere_connexion_at) }}
+                </span>
+                <span class="block text-[11px] text-gray-400">{{ u.derniere_connexion_at | date:'dd/MM/yyyy HH:mm' }}</span>
+              </ng-container>
+              <ng-template #jamaisConnecte><span class="text-xs italic text-gray-400">Jamais connecté</span></ng-template>
             </td>
             <td class="table-cell">
               <div class="flex gap-1">
@@ -151,7 +172,7 @@
             </td>
           </tr>
           <tr *ngIf="utilisateurs.length === 0">
-            <td colspan="5" class="table-cell text-center text-gray-400 italic py-6">Aucun compte utilisateur.</td>
+            <td colspan="6" class="table-cell text-center text-gray-400 italic py-6">Aucun compte utilisateur.</td>
           </tr>
         </tbody>
       </table>

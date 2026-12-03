@@ -69,6 +69,36 @@ export class UtilisateursComponent implements OnInit {
 
   agents: any[] = [];
   utilisateurs: any[] = [];
+  // Comptes : tri par nom (ordre de l'API) ou par derniere connexion, la plus recente en premier
+  triConnexion = false;
+
+  get utilisateursTries(): any[] {
+    if (!this.triConnexion) return this.utilisateurs;
+    const t = (u: any) => (u.derniere_connexion_at ? new Date(u.derniere_connexion_at).getTime() : 0);
+    return [...this.utilisateurs].sort((a, b) => t(b) - t(a));
+  }
+
+  // "a l'instant", "il y a 5 min", "il y a 3 h", "hier", "il y a 12 j", "il y a 2 mois", "il y a 1 an"
+  depuis(date: string): string {
+    const min = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 60000));
+    if (min < 1) return "à l'instant";
+    if (min < 60) return `il y a ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `il y a ${h} h`;
+    const j = Math.floor(h / 24);
+    if (j === 1) return 'hier';
+    if (j < 31) return `il y a ${j} j`;
+    const mois = Math.floor(j / 30.44);
+    if (mois < 12) return `il y a ${mois} mois`;
+    const ans = Math.floor(j / 365.25);
+    return `il y a ${ans} an${ans > 1 ? 's' : ''}`;
+  }
+
+  // Vert : moins de 7 jours ; gris : moins de 30 jours ; orange : compte inactif depuis plus d'un mois
+  classeConnexion(date: string): string {
+    const j = (Date.now() - new Date(date).getTime()) / 86400000;
+    return j < 7 ? 'text-green-700' : j < 30 ? 'text-gray-600' : 'text-amber-600';
+  }
   entreprises: any[] = [];
   directions: any[] = [];
   depots: any[] = [];

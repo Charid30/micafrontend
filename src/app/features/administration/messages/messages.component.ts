@@ -8,10 +8,10 @@
  *  Projet : MICA – SONABHY
  *  Merci
  * ================================================================== */
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, HostListener } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, catchError, forkJoin, map, of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { MessagesService, MessageEnvoye } from '../../../core/services/messages.service';
 import { TempsReelService } from '../../../core/services/temps-reel.service';
@@ -62,7 +62,17 @@ export class MessagesComponent implements OnInit, OnDestroy {
   envoyes: MessageEnvoye[] = [];
   chargement = true;
   erreur: string | null = null;
-  ouverts = new Set<number>();
+  // Filtre de lecture et message ouvert dans la fenêtre (relu dans la liste : accusés en direct)
+  filtreLecture: 'tous' | 'attente' | 'lus' = 'tous';
+  readonly filtresLecture = [
+    { code: 'tous' as const, libelle: 'Tous' },
+    { code: 'attente' as const, libelle: 'Non lus' },
+    { code: 'lus' as const, libelle: 'Lus' },
+  ];
+  private apercuId: number | null = null;
+  // Sélection pour la suppression groupée
+  coches = new Set<number>();
+  suppressionGroupee = false;
 
   ngOnInit(): void {
     const preselection = Number(this.route.snapshot.queryParamMap.get('destinataire'));
@@ -94,7 +104,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
   charger(silencieux = false): void {
     if (!silencieux) this.chargement = true;
     this.service.envoyes().subscribe({
-      next: (l) => { this.envoyes = l; this.erreur = null; this.chargement = false; this.cdr.detectChanges(); },
+      next: (l) => {
+        this.envoyes = l;
+        // Messages supprimés entre-temps : retirés de la sélection
+        this.coches.forEach((id) => { if (!l.some((m) => m.id === id)) this.coches.delete(id); });
+        this.erreur = null; this.chargement = false; this.cdr.detectChanges();
+      },
       error: () => { this.erreur = 'Impossible de charger les messages envoyés.'; this.chargement = false; this.cdr.detectChanges(); },
     });
   }
@@ -155,7 +170,6 @@ export class MessagesComponent implements OnInit, OnDestroy {
         this.contenu = '';
         this.choisis.clear();
         this.envoi = false;
-        this.ouverts.add(r.id);
         this.charger(true);
       },
       error: (e) => { this.toast.error(e?.error?.message || 'Envoi impossible.'); this.envoi = false; this.cdr.detectChanges(); },
@@ -163,9 +177,80 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   // ── Suivi
-  basculerDetail(m: MessageEnvoye): void {
-    if (this.ouverts.has(m.id)) this.ouverts.delete(m.id); else this.ouverts.add(m.id);
+  private correspond(m: MessageEnvoye, code: string): boolean {
+    return code === 'tous' || (code === 'lus' ? m.lus === m.total : m.lus < m.total);
   }
+
+  get envoyesFiltres(): MessageEnvoye[] {
+    return this.envoyes.filter((m) => this.correspond(m, this.filtreLecture));
+  }
+
+  compte(code: string): number {
+    return this.envoyes.filter((m) => this.correspond(m, code)).length;
+  }
+
+  parId(_: number, m: MessageEnvoye): number { return m.id; }
+
+  // ── Sélection multiple (sur les messages affichés par le filtre)
+  get cochesAffiches(): MessageEnvoye[] {
+    return this.envoyesFiltres.filter((m) => this.coches.has(m.id));
+  }
+
+  get tousCoches(): boolean {
+    const l = this.envoyesFiltres;
+    return l.length > 0 && l.every((m) => this.coches.has(m.id));
+  }
+
+  get partiellementCoches(): boolean {
+    return this.cochesAffiches.length > 0 && !this.tousCoches;
+  }
+
+  cocher(m: MessageEnvoye): void {
+    if (this.coches.has(m.id)) this.coches.delete(m.id); else this.coches.add(m.id);
+  }
+
+  cocherTout(): void {
+    const tous = this.tousCoches;
+    this.envoyesFiltres.forEach((m) => (tous ? this.coches.delete(m.id) : this.coches.add(m.id)));
+  }
+
+  viderCoches(): void { this.coches.clear(); }
+
+  async supprimerSelection(): Promise<void> {
+    const choisis = this.cochesAffiches;
+    if (!choisis.length || this.suppressionGroupee) return;
+    const n = choisis.length;
+    const nonLus = choisis.filter((m) => m.lus < m.total).length;
+    const ok = await this.dialog.confirmer({
+      titre: n === 1 ? 'Supprimer ce message ?' : `Supprimer ces ${n} messages ?`,
+      message: (nonLus
+        ? `${nonLus === n ? (n === 1 ? 'Il ne sera plus présenté' : 'Ils ne seront plus présentés') : `${nonLus} d'entre eux ne seront plus présentés`} aux destinataires qui ne les ont pas encore lus. `
+        : '')
+        + "Les accusés de lecture déjà reçus restent dans le journal d'audit.",
+      confirmer: n === 1 ? 'Supprimer' : `Supprimer (${n})`, danger: true,
+    });
+    if (!ok) return;
+    this.suppressionGroupee = true;
+    forkJoin(choisis.map((m) => this.service.retirer(m.id).pipe(map(() => true), catchError(() => of(false))))).subscribe((res) => {
+      const reussis = res.filter(Boolean).length;
+      const echecs = n - reussis;
+      this.suppressionGroupee = false;
+      this.coches.clear();
+      if (this.apercuId !== null && choisis.some((m) => m.id === this.apercuId)) this.fermerApercu();
+      if (reussis) this.toast.success(reussis === 1 ? 'Message supprimé.' : `${reussis} messages supprimés.`);
+      if (echecs) this.toast.error(`${echecs} message${echecs > 1 ? "s n'ont" : " n'a"} pas pu être supprimé${echecs > 1 ? 's' : ''}.`);
+      this.charger(true);
+    });
+  }
+
+  get apercu(): MessageEnvoye | null {
+    return this.apercuId === null ? null : this.envoyes.find((m) => m.id === this.apercuId) || null;
+  }
+
+  voir(m: MessageEnvoye): void { this.apercuId = m.id; }
+
+  @HostListener('document:keydown.escape')
+  fermerApercu(): void { this.apercuId = null; }
 
   pourcentage(m: MessageEnvoye): number {
     return m.total ? Math.round((m.lus / m.total) * 100) : 0;
@@ -174,13 +259,16 @@ export class MessagesComponent implements OnInit, OnDestroy {
   async retirer(m: MessageEnvoye): Promise<void> {
     const restants = m.total - m.lus;
     const ok = await this.dialog.confirmer({
-      titre: 'Retirer ce message ?',
-      message: `Il ne sera plus présenté aux ${restants} destinataire${restants > 1 ? 's' : ''} qui ne l'ont pas encore lu. Les accusés de lecture déjà reçus restent dans le journal d'audit.`,
-      confirmer: 'Retirer', danger: true,
+      titre: 'Supprimer ce message ?',
+      message: (restants
+        ? `Il ne sera plus présenté aux ${restants} destinataire${restants > 1 ? 's' : ''} qui ne l'ont pas encore lu. `
+        : 'Il disparaîtra de cette liste. ')
+        + 'Les accusés de lecture déjà reçus restent dans le journal d\'audit.',
+      confirmer: 'Supprimer', danger: true,
     });
     if (!ok) return;
     this.service.retirer(m.id).subscribe({
-      next: () => { this.toast.success('Message retiré.'); this.charger(true); },
+      next: () => { this.toast.success('Message supprimé.'); this.fermerApercu(); this.charger(true); },
       error: (e) => this.toast.error(e?.error?.message || 'Retrait impossible.'),
     });
   }

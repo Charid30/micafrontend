@@ -9,7 +9,7 @@
  *  Merci
  * ================================================================== */
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgIf } from '@angular/common';
 
 /**
  * Message flottant des pages à chevrons (Stocks, RDC, Centrale SONABEL) quand un jour passé est affiché.
@@ -22,7 +22,7 @@ import { DatePipe } from '@angular/common';
 @Component({
   selector: 'app-jour-passe',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, NgIf],
   host: { class: 'sticky top-3 z-30 !mt-0 flex h-0 justify-end', role: 'status' },
   template: `
     <div class="mt-3 w-full max-w-sm">
@@ -34,15 +34,21 @@ import { DatePipe } from '@angular/common';
             </svg>
           </span>
           <p class="text-sm text-primary-700">
-            Consultation du <strong>{{ date | date:'EEEE d MMMM yyyy':'':'fr' }}</strong>
-            <span class="block text-xs text-gray-500">{{ lectureSeule ? 'Données renseignées ce jour-là, en lecture seule' : 'Données de ce jour-là : une correction reste possible' }}</span>
+            <ng-container *ngIf="semaine; else unJour">
+              Consultation de la <strong>{{ semaine }}</strong>
+              <span class="block text-xs text-gray-500">Dernière saisie de cette semaine, en lecture seule</span>
+            </ng-container>
+            <ng-template #unJour>
+              Consultation du <strong>{{ date | date:'EEEE d MMMM yyyy':'':'fr' }}</strong>
+              <span class="block text-xs text-gray-500">{{ lectureSeule ? 'Données renseignées ce jour-là, en lecture seule' : 'Données de ce jour-là : une correction reste possible' }}</span>
+            </ng-template>
           </p>
         </div>
         <button type="button" class="btn-primary self-end" (click)="revenir.emit()">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/>
           </svg>
-          Revenir à aujourd'hui
+          {{ semaine ? "Revenir à la semaine en cours" : "Revenir à aujourd'hui" }}
         </button>
       </div>
     </div>
@@ -53,5 +59,7 @@ export class JourPasseComponent {
   @Input({ required: true }) date!: string;
   /** Jour passé non modifiable (Stocks) ; RDC et Centrale : correction possible */
   @Input() lectureSeule = false;
+  /** Écran hebdomadaire : libellé de la semaine consultée (ex. « semaine 47 / 2026 ») */
+  @Input() semaine: string | null = null;
   @Output() revenir = new EventEmitter<void>();
 }

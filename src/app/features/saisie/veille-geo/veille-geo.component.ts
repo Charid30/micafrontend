@@ -35,6 +35,15 @@ export class VeilleGeoComponent implements OnInit {
   rapport: any   = null;
   frequence: string | null = null;
   dateSaisie: string | null = null;
+
+  // ── Consultation d'un jour (saisie quotidienne) ou d'une semaine (hebdomadaire) passés : lecture seule
+  jourVu: string | null = null;   // null = période en cours (saisie)
+  aujourdhui = '';
+  consultation = false;
+  get hebdo(): boolean { return this.frequence !== 'QUOTIDIEN'; }
+  get semaineVue(): string | null { return this.hebdo && this.rapport ? `semaine ${this.rapport.semaine_iso} / ${this.rapport.annee}` : null; }
+  private jourAvant: string | null = null;
+  allerA(date: string | null): void { this.jourAvant = this.jourVu; this.jourVu = date; this.consultation = !!date; this.loading = true; this.ngOnInit(); }
   zones:   any[] = [];
 
   constructor(
@@ -44,19 +53,30 @@ export class VeilleGeoComponent implements OnInit {
     public authService: AuthService,
   ) {}
 
-  get canWrite(): boolean { return this.authService.hasPermission('veille-geo', 'WRITE'); }
+  get canWrite(): boolean { return !this.consultation && this.authService.hasPermission('veille-geo', 'WRITE'); }
 
   ngOnInit(): void {
-    this.http.get(`${environment.apiUrl}/veille-geo/semaine-courante`).subscribe({
+    this.http.get(`${environment.apiUrl}/veille-geo/semaine-courante`, { params: this.jourVu ? { date: this.jourVu } : {} }).subscribe({
       next: (data: any) => {
         this.rapport = data.rapport;
         this.frequence = data.frequence || null;
+        this.aujourdhui = data.aujourdhui || '';
+        this.consultation = !!data.consultation;
         this.dateSaisie = data.date_saisie || null;
         this.zones   = data.zones;
         this.loading = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
+        // Période sans rapport : message, puis retour à la période affichée
+        if (this.jourVu && err.status === 404) {
+          this.toast.info(err.error?.message || 'Aucun rapport pour cette période.');
+          this.jourVu = this.jourAvant;
+          this.consultation = !!this.jourVu;
+          this.loading = false;
+          this.cdr.detectChanges();
+          return;
+        }
         this.error   = 'Erreur lors du chargement (' + (err.status || 'réseau') + ').';
         this.loading = false;
         this.cdr.detectChanges();

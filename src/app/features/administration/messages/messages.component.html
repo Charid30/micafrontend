@@ -113,11 +113,23 @@
     </div>
   </div>
 
-  <!-- ── Messages envoyés et accusés de lecture -->
+  <!-- ── Messages envoyés et accusés de lecture : lignes compactes, actions en icônes -->
   <div class="card">
-    <div class="mb-4 flex items-center justify-between gap-3">
-      <h3 class="section-title">Messages envoyés</h3>
-      <span class="text-xs text-gray-400">Mis à jour en direct</span>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <h3 class="section-title">Messages envoyés</h3>
+        <span *ngIf="envoyes.length" class="rounded-full bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700">{{ envoyes.length }}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <!-- Filtre -->
+        <div *ngIf="envoyes.length" class="inline-flex rounded-lg border border-primary-200 p-0.5 text-xs" role="group" aria-label="Filtrer les messages">
+          <button *ngFor="let f of filtresLecture" type="button" (click)="filtreLecture = f.code"
+            class="rounded-md px-2.5 py-1 font-medium transition-colors"
+            [ngClass]="filtreLecture === f.code ? 'bg-primary-700 text-white' : 'text-primary-700 hover:bg-primary-50'"
+            [attr.aria-pressed]="filtreLecture === f.code">{{ f.libelle }} <span class="tabular-nums opacity-75">{{ compte(f.code) }}</span></button>
+        </div>
+        <span class="hidden text-xs text-gray-400 sm:inline">Mis à jour en direct</span>
+      </div>
     </div>
 
     <div *ngIf="chargement" class="py-6 text-center text-sm text-gray-500">Chargement…</div>
@@ -132,46 +144,116 @@
       <p class="text-sm text-gray-500">Aucun message envoyé pour le moment.</p>
     </div>
 
-    <ul *ngIf="!chargement && envoyes.length" class="space-y-3">
-      <li *ngFor="let m of envoyes" class="overflow-hidden rounded-xl border border-primary-100 transition-shadow hover:shadow-sm">
-        <button type="button" class="flex w-full items-start gap-4 px-4 py-3.5 text-left md:px-5" (click)="basculerDetail(m)" [attr.aria-expanded]="ouverts.has(m.id)">
-          <span class="min-w-0 flex-1">
-            <span class="block truncate font-semibold text-primary-800">{{ m.titre }}</span>
-            <span class="mt-0.5 block text-xs text-gray-500">{{ date(m.envoye_le) }} · par {{ m.auteur }} · {{ m.total }} destinataire{{ m.total > 1 ? 's' : '' }}</span>
-            <span class="mt-2.5 flex items-center gap-3">
-              <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-primary-100">
-                <span class="block h-full rounded-full transition-[width] duration-500"
-                  [ngClass]="m.lus === m.total ? 'bg-primary-500' : 'bg-amber-400'" [style.width.%]="pourcentage(m)"></span>
-              </span>
-              <span class="flex-shrink-0 text-xs font-semibold tabular-nums" [ngClass]="m.lus === m.total ? 'text-primary-600' : 'text-amber-700'">
-                {{ m.lus === m.total ? 'Lu par tous' : m.lus + ' / ' + m.total + ' lu' + (m.lus > 1 ? 's' : '') }}
-              </span>
-            </span>
-          </span>
-          <svg class="mt-1 h-4 w-4 flex-shrink-0 text-gray-400 transition-transform" [class.rotate-180]="ouverts.has(m.id)" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+    <p *ngIf="!chargement && envoyes.length && !envoyesFiltres.length" class="py-6 text-center text-sm italic text-gray-400">Aucun message dans ce filtre.</p>
+
+    <!-- Sélection : tout cocher, suppression groupée -->
+    <div *ngIf="!chargement && envoyesFiltres.length" class="mb-2 flex min-h-[2.5rem] flex-wrap items-center justify-between gap-2 rounded-lg px-3 md:px-4"
+      [ngClass]="cochesAffiches.length ? 'bg-red-50 ring-1 ring-red-100' : 'bg-transparent'">
+      <label class="flex cursor-pointer items-center gap-3 text-sm text-gray-600">
+        <input type="checkbox" class="h-4 w-4 accent-primary-700" [checked]="tousCoches" [indeterminate]="partiellementCoches"
+          (change)="cocherTout()" aria-label="Sélectionner tous les messages affichés"/>
+        <span *ngIf="!cochesAffiches.length">Tout sélectionner</span>
+        <span *ngIf="cochesAffiches.length" class="font-semibold text-red-800">{{ cochesAffiches.length }} sélectionné{{ cochesAffiches.length > 1 ? 's' : '' }}</span>
+      </label>
+      <div *ngIf="cochesAffiches.length" class="flex items-center gap-2">
+        <button type="button" class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 hover:bg-white" (click)="viderCoches()">Annuler</button>
+        <button type="button" class="btn-danger-outline inline-flex items-center gap-1.5 !py-1.5 text-xs" (click)="supprimerSelection()" [disabled]="suppressionGroupee">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
           </svg>
+          {{ suppressionGroupee ? 'Suppression…' : 'Supprimer la sélection' }}
+        </button>
+      </div>
+    </div>
+
+    <!-- Liste à hauteur fixe : elle défile au lieu d'allonger la page -->
+    <ul *ngIf="!chargement && envoyesFiltres.length" class="max-h-[32rem] divide-y divide-primary-100 overflow-y-auto rounded-xl border border-primary-100">
+      <li *ngFor="let m of envoyesFiltres; trackBy: parId" class="group flex items-center gap-3 px-3 py-2.5 transition-colors md:px-4"
+        [ngClass]="coches.has(m.id) ? 'bg-red-50/60' : 'hover:bg-primary-50/50'">
+        <input type="checkbox" class="h-4 w-4 flex-shrink-0 cursor-pointer accent-primary-700" [checked]="coches.has(m.id)" (change)="cocher(m)"
+          [attr.aria-label]="'Sélectionner le message « ' + m.titre + ' »'"/>
+        <!-- État de lecture -->
+        <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full"
+          [ngClass]="m.lus === m.total ? 'bg-primary-100 text-primary-700' : 'bg-amber-100 text-amber-700'"
+          [attr.title]="m.lus === m.total ? 'Lu par tous' : 'En attente de lecture'">
+          <svg *ngIf="m.lus === m.total" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          <svg *ngIf="m.lus !== m.total" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        </span>
+
+        <!-- Titre, date, destinataires -->
+        <button type="button" class="min-w-0 flex-1 text-left" (click)="voir(m)">
+          <span class="block truncate text-sm font-semibold text-primary-800 group-hover:text-primary-900">{{ m.titre }}</span>
+          <span class="mt-0.5 block truncate text-xs text-gray-500">
+            {{ date(m.envoye_le) }} · {{ m.total === 1 ? m.destinataires[0]?.nom : m.total + ' destinataires' }}
+          </span>
         </button>
 
-        <div *ngIf="ouverts.has(m.id)" class="border-t border-primary-100 bg-primary-50/30 px-4 py-4 md:px-5">
-          <p class="mb-4 whitespace-pre-line break-words rounded-lg bg-white p-3 text-sm leading-relaxed text-gray-700 ring-1 ring-primary-100">{{ m.contenu }}</p>
-          <ul class="divide-y divide-primary-100 overflow-hidden rounded-lg bg-white ring-1 ring-primary-100">
-            <li *ngFor="let d of m.destinataires" class="flex items-center gap-3 px-3 py-2">
-              <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
-                [ngClass]="d.lu_le ? 'bg-primary-100 text-primary-700' : 'bg-amber-100 text-amber-800'">{{ initiales(d.nom) }}</span>
-              <span class="min-w-0 flex-1 truncate text-sm text-gray-800">{{ d.nom }} <span class="text-xs text-gray-400">{{ d.identifiant }}</span></span>
-              <span *ngIf="d.lu_le" class="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">
-                <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
-                Lu le {{ date(d.lu_le) }}
-              </span>
-              <span *ngIf="!d.lu_le" class="flex-shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Pas encore lu</span>
-            </li>
-          </ul>
-          <div *ngIf="m.lus < m.total" class="mt-3 flex justify-end">
-            <button type="button" class="btn-danger-outline" (click)="retirer(m)">Retirer le message</button>
-          </div>
-        </div>
+        <!-- Lecture -->
+        <span class="hidden w-28 flex-shrink-0 sm:block">
+          <span class="block text-right text-xs font-semibold tabular-nums" [ngClass]="m.lus === m.total ? 'text-primary-600' : 'text-amber-700'">
+            {{ m.lus === m.total ? 'Lu par tous' : m.lus + ' / ' + m.total + ' lu' + (m.lus > 1 ? 's' : '') }}
+          </span>
+          <span class="mt-1 block h-1 overflow-hidden rounded-full bg-primary-100">
+            <span class="block h-full rounded-full" [ngClass]="m.lus === m.total ? 'bg-primary-500' : 'bg-amber-400'" [style.width.%]="pourcentage(m)"></span>
+          </span>
+        </span>
+
+        <!-- Actions -->
+        <span class="flex flex-shrink-0 items-center gap-1">
+          <button type="button" (click)="voir(m)" class="rounded-lg p-2 text-primary-600 hover:bg-primary-100 hover:text-primary-800"
+            title="Voir le message" [attr.aria-label]="'Voir le message « ' + m.titre + ' »'">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </button>
+          <button type="button" (click)="retirer(m)" class="rounded-lg p-2 text-red-500 hover:bg-red-50 hover:text-red-700"
+            title="Supprimer le message" [attr.aria-label]="'Supprimer le message « ' + m.titre + ' »'">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </span>
       </li>
     </ul>
+  </div>
+</div>
+
+<!-- ── Contenu d'un message envoyé et accusés de lecture -->
+<div *ngIf="apercu as m" class="modal-overlay" (click)="fermerApercu()">
+  <div class="modal-panel max-w-lg p-5 shadow-2xl sm:p-6" role="dialog" aria-modal="true" aria-labelledby="apercu-titre" (click)="$event.stopPropagation()">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h3 id="apercu-titre" class="section-title break-words">{{ m.titre }}</h3>
+        <p class="mt-0.5 text-xs text-gray-500">Envoyé le {{ date(m.envoye_le) }} par {{ m.auteur }}</p>
+      </div>
+      <button type="button" (click)="fermerApercu()" class="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600" aria-label="Fermer">
+        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <p class="mt-4 max-h-60 overflow-y-auto whitespace-pre-line break-words rounded-lg bg-primary-50/40 p-3 text-sm leading-relaxed text-gray-700 ring-1 ring-primary-100">{{ m.contenu }}</p>
+
+    <div class="mt-4 mb-2 flex items-center justify-between">
+      <span class="text-xs font-semibold uppercase tracking-wide text-gray-500">Destinataires</span>
+      <span class="text-xs font-semibold tabular-nums" [ngClass]="m.lus === m.total ? 'text-primary-600' : 'text-amber-700'">{{ m.lus }} / {{ m.total }} lu{{ m.lus > 1 ? 's' : '' }}</span>
+    </div>
+    <ul class="max-h-56 divide-y divide-primary-100 overflow-y-auto rounded-lg ring-1 ring-primary-100">
+      <li *ngFor="let d of m.destinataires" class="flex items-center gap-3 px-3 py-2">
+        <span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-semibold"
+          [ngClass]="d.lu_le ? 'bg-primary-100 text-primary-700' : 'bg-amber-100 text-amber-800'">{{ initiales(d.nom) }}</span>
+        <span class="min-w-0 flex-1 truncate text-sm text-gray-800">{{ d.nom }} <span class="text-xs text-gray-400">{{ d.identifiant }}</span></span>
+        <span *ngIf="d.lu_le" class="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">
+          <svg class="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+          Lu le {{ date(d.lu_le) }}
+        </span>
+        <span *ngIf="!d.lu_le" class="flex-shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">Pas encore lu</span>
+      </li>
+    </ul>
+
+    <div class="mt-5 flex justify-between gap-3">
+      <button type="button" class="btn-danger-outline" (click)="retirer(m)">Supprimer</button>
+      <button type="button" class="btn-primary" (click)="fermerApercu()">Fermer</button>
+    </div>
   </div>
 </div>

@@ -44,6 +44,15 @@ export class EncoursLivraisonComponent implements OnInit {
   rapport: any = null;
   frequence: string | null = null;
   dateSaisie: string | null = null;
+
+  // ── Consultation d'un jour (saisie quotidienne) ou d'une semaine (hebdomadaire) passés : lecture seule
+  jourVu: string | null = null;   // null = période en cours (saisie)
+  aujourdhui = '';
+  consultation = false;
+  get hebdo(): boolean { return this.frequence !== 'QUOTIDIEN'; }
+  get semaineVue(): string | null { return this.hebdo && this.rapport ? `semaine ${this.rapport.semaine_iso} / ${this.rapport.annee}` : null; }
+  private jourAvant: string | null = null;
+  allerA(date: string | null): void { this.jourAvant = this.jourVu; this.jourVu = date; this.consultation = !!date; this.loading = true; this.ngOnInit(); }
   produits: any[] = [];
   fournisseurs: any[] = [];
   corridors: any[] = [];
@@ -63,14 +72,16 @@ export class EncoursLivraisonComponent implements OnInit {
     public authService: AuthService,
   ) {}
 
-  get canWrite(): boolean { return this.authService.hasPermission('encours-livraison', 'WRITE'); }
+  get canWrite(): boolean { return !this.consultation && this.authService.hasPermission('encours-livraison', 'WRITE'); }
   get publie(): boolean { return this.rapport?.statut === 'PUBLIE'; }
 
   ngOnInit(): void {
-    this.http.get<any>(`${API}/semaine-courante`).subscribe({
+    this.http.get<any>(`${API}/semaine-courante`, { params: this.jourVu ? { date: this.jourVu } : {} }).subscribe({
       next: (res) => {
         this.rapport = res.rapport;
         this.frequence = res.frequence || null;
+        this.aujourdhui = res.aujourdhui || '';
+        this.consultation = !!res.consultation;
         this.dateSaisie = res.date_saisie || null;
         this.produits = res.produits || [];
         this.fournisseurs = res.fournisseurs || [];
@@ -84,6 +95,15 @@ export class EncoursLivraisonComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
+        // Période sans rapport : message, puis retour à la période affichée
+        if (this.jourVu && err.status === 404) {
+          this.toast.info(err.error?.message || 'Aucun rapport pour cette période.');
+          this.jourVu = this.jourAvant;
+          this.consultation = !!this.jourVu;
+          this.loading = false;
+          this.cdr.detectChanges();
+          return;
+        }
         this.loading = false;
         this.error = err.error?.message || 'Erreur lors du chargement (' + (err.status || 'réseau') + ').';
         this.cdr.detectChanges();

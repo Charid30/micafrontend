@@ -12,6 +12,35 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.7.0] – 03/12/2026
+
+### Messagerie : messages envoyés repensés
+- Lignes compactes (état de lecture, titre, date, destinataire, progression) avec deux icônes :
+  « Voir » ouvre le message et ses accusés de lecture dans une fenêtre, « Supprimer » le retire
+  (même lu par tous ; les accusés restent dans le journal d'audit).
+- Filtre Tous / Non lus / Lus ; liste à hauteur fixe qui défile au lieu d'allonger la page.
+- Sélection multiple : une case par message et « Tout sélectionner » (messages du filtre affiché),
+  puis « Supprimer la sélection » avec une seule confirmation.
+
+### Comptes utilisateurs : dernière connexion
+- Nouvelle colonne « Dernière connexion » : durée écoulée (« il y a 3 j ») et date ; date complète et
+  adresse IP au survol. Vert : moins de 7 jours, orange : plus d'un mois, « Jamais connecté » sinon.
+- Clic sur l'en-tête : tri du plus récent au plus ancien (nouveau clic : retour au tri par nom).
+
+### Écrans de saisie : chevrons et calendrier comme dans Stocks
+- Corridors, Dépôts intérieurs, Temps d'attente, Encours, Trésorerie, Recommandations, Veille marché,
+  Veille géopolitique et Ventes : flèches et calendrier pour revenir en arrière. Saisie quotidienne :
+  un jour à la fois ; hebdomadaire ou permanente : une semaine à la fois.
+- Période passée en lecture seule (bouton Enregistrer masqué), avec un bandeau « Consultation du … /
+  de la semaine … » et un bouton pour revenir à la période en cours. Période sans rapport : message,
+  la page reste sur la période affichée.
+
+## [2.6.1] – 03/12/2026
+
+### Détection d'intrusion : listes à hauteur fixe
+- « Adresses bannies » et « Comptes suspendus » défilent dans leur cadre (en-tête figé) au lieu
+  d'allonger la page ; les deux cadres ne s'étirent plus l'un sur l'autre.
+
 ## [2.6.0] – 02/12/2026
 
 ### Permissions : plusieurs dépôts pour un même module

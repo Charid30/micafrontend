@@ -34,6 +34,15 @@ export class RecommandationsComponent implements OnInit {
   frequence: string | null = null;
   dateSaisie: string | null = null;
 
+  // ── Consultation d'un jour (saisie quotidienne) ou d'une semaine (hebdomadaire) passés : lecture seule
+  jourVu: string | null = null;   // null = période en cours (saisie)
+  aujourdhui = '';
+  consultation = false;
+  get hebdo(): boolean { return this.frequence !== 'QUOTIDIEN'; }
+  get semaineVue(): string | null { return this.hebdo && this.rapport ? `semaine ${this.rapport.semaine_iso} / ${this.rapport.annee}` : null; }
+  private jourAvant: string | null = null;
+  allerA(date: string | null): void { this.jourAvant = this.jourVu; this.jourVu = date; this.consultation = !!date; this.loading = true; this.ngOnInit(); }
+
   // Informations utiles du rapport : reprises de la derniere semaine renseignee tant qu'elles ne sont pas modifiees
   informations_utiles = '';
   informationsRepriseDe: { semaine_iso: number; annee: number } | null = null;
@@ -49,13 +58,15 @@ export class RecommandationsComponent implements OnInit {
     public authService: AuthService,
   ) {}
 
-  get canWrite(): boolean { return this.authService.hasPermission('recommandations', 'WRITE'); }
+  get canWrite(): boolean { return !this.consultation && this.authService.hasPermission('recommandations', 'WRITE'); }
 
   ngOnInit(): void {
-    this.http.get<any>(`${environment.apiUrl}/recommandations/semaine-courante`).subscribe({
+    this.http.get<any>(`${environment.apiUrl}/recommandations/semaine-courante`, { params: this.jourVu ? { date: this.jourVu } : {} }).subscribe({
       next: (data) => {
         this.rapport           = data.rapport;
         this.frequence = data.frequence || null;
+        this.aujourdhui = data.aujourdhui || '';
+        this.consultation = !!data.consultation;
         this.dateSaisie = data.date_saisie || null;
         // Le serveur renvoie les champs a plat (auparavant lus sous data.recommandation : les textes
         // enregistres ne se reaffichaient pas et etaient effaces au prochain enregistrement)
@@ -69,6 +80,15 @@ export class RecommandationsComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
+        // Période sans rapport : message, puis retour à la période affichée
+        if (this.jourVu && err.status === 404) {
+          this.toast.info(err.error?.message || 'Aucun rapport pour cette période.');
+          this.jourVu = this.jourAvant;
+          this.consultation = !!this.jourVu;
+          this.loading = false;
+          this.cdr.detectChanges();
+          return;
+        }
         this.error   = 'Erreur lors du chargement (' + (err.status || 'réseau') + ').';
         this.loading = false;
         this.cdr.detectChanges();

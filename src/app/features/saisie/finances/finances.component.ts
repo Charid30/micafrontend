@@ -34,6 +34,15 @@ export class FinancesComponent implements OnInit {
   rapport: any = null;
   frequence: string | null = null;
   dateSaisie: string | null = null;
+
+  // ── Consultation d'un jour (saisie quotidienne) ou d'une semaine (hebdomadaire) passés : lecture seule
+  jourVu: string | null = null;   // null = période en cours (saisie)
+  aujourdhui = '';
+  consultation = false;
+  get hebdo(): boolean { return this.frequence !== 'QUOTIDIEN'; }
+  get semaineVue(): string | null { return this.hebdo && this.rapport ? `semaine ${this.rapport.semaine_iso} / ${this.rapport.annee}` : null; }
+  private jourAvant: string | null = null;
+  allerA(date: string | null): void { this.jourAvant = this.jourVu; this.jourVu = date; this.consultation = !!date; this.loading = true; this.charger(); }
   rapportPrecedent: any = null;
   droits = { saisie: false, lignes: false };
   lignes: any[] = [];
@@ -56,13 +65,16 @@ export class FinancesComponent implements OnInit {
   ngOnInit(): void { this.charger(); }
 
   charger(): void {
-    this.http.get(`${this.api}/semaine-courante`).subscribe({
+    this.http.get(`${this.api}/semaine-courante`, { params: this.jourVu ? { date: this.jourVu } : {} }).subscribe({
       next: (data: any) => {
         this.rapport = data.rapport;
         this.frequence = data.frequence || null;
+        this.aujourdhui = data.aujourdhui || '';
+        this.consultation = !!data.consultation;
         this.dateSaisie = data.date_saisie || null;
         this.rapportPrecedent = data.rapport_precedent;
         this.droits = data.droits || this.droits;
+        if (this.consultation) this.droits = { saisie: false, lignes: false };   // période passée : lecture seule
         // Valeur saisie directement pour un sous-total (anciens rapports) : conservee si aucun detail n'est renseigne
         this.lignes = (data.lignes || []).map((l: any) => ({ ...l, montant_direct: l.type === 'SOUS_TOTAL' ? l.montant_n : null }));
         this.recalculer();
@@ -71,6 +83,15 @@ export class FinancesComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
+        // Période sans rapport : message, puis retour à la période affichée
+        if (this.jourVu && err.status === 404) {
+          this.toast.info(err.error?.message || 'Aucun rapport pour cette période.');
+          this.jourVu = this.jourAvant;
+          this.consultation = !!this.jourVu;
+          this.loading = false;
+          this.cdr.detectChanges();
+          return;
+        }
         this.error   = err.error?.message || 'Erreur lors du chargement (' + (err.status || 'réseau') + ').';
         this.loading = false;
         this.cdr.detectChanges();

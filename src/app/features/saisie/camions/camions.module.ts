@@ -8,6 +8,8 @@
  *  Projet : MICA – SONABHY
  *  Merci
  * ================================================================== */
+import { NavigationPeriodeComponent } from '../../../shared/navigation-periode/navigation-periode.component';
+import { JourPasseComponent } from '../../../shared/jour-passe/jour-passe.component';
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +19,6 @@ import { FrequenceModule } from '../../../shared/frequence/frequence.module';
 
 @NgModule({
   declarations: [CamionsComponent],
-  imports: [CommonModule, FormsModule, FrequenceModule, RouterModule.forChild([{ path: '', component: CamionsComponent }])],
+  imports: [CommonModule, FormsModule, FrequenceModule, NavigationPeriodeComponent, JourPasseComponent, RouterModule.forChild([{ path: '', component: CamionsComponent }])],
 })
 export class CamionsModule {}

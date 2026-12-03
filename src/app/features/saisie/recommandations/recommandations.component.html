@@ -20,6 +20,9 @@
       </p>
       <app-frequence-saisie [frequence]="frequence" [date]="dateSaisie"></app-frequence-saisie>
     </div>
+    <div class="flex flex-wrap items-center gap-2">
+    <!-- Jours ou semaines précédents : consultation en lecture seule -->
+    <app-navigation-periode [aujourdhui]="aujourdhui" [jourVu]="jourVu" [hebdo]="hebdo" [desactive]="loading" (changer)="allerA($event)"></app-navigation-periode>
     <!-- Actions : barre fixe en bas de l ecran sous 1024 px -->
     <div class="save-bar">
       <button *ngIf="canWrite" (click)="onSave()" [disabled]="saving || loading || rapport?.statut === 'PUBLIE'"
@@ -41,7 +44,10 @@
         Lecture seule
       </span>
     </div>
+    </div>
   </div>
+
+  <app-jour-passe *ngIf="jourVu" [date]="jourVu" [lectureSeule]="true" [semaine]="semaineVue" (revenir)="allerA(null)"></app-jour-passe>
 
   <!-- Rapport publié -->
   <div *ngIf="rapport?.statut === 'PUBLIE'"
