@@ -60,12 +60,12 @@
 
   <!-- Rapport archivé -->
   <div *ngIf="rapport?.statut === 'PUBLIE'"
-    class="card flex items-center gap-3 border-primary-200 bg-[#f0faf3]">
-    <svg class="w-5 h-5 flex-shrink-0 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    class="bandeau-flottant" role="status">
+    <svg class="w-4 h-4 flex-shrink-0 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
         d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/>
     </svg>
-    <p class="text-sm text-primary-600">Rapport archivé — données consultables en lecture seule.</p>
+    <p class="text-xs font-medium text-primary-700">Rapport archivé — données consultables en lecture seule.</p>
   </div>
 
   <!-- Erreur -->
@@ -87,7 +87,7 @@
   </div>
 
   <ng-container *ngIf="!loading">
-    <fieldset class="border-0 p-0 m-0" [disabled]="!canWrite" [class.opacity-60]="!canWrite">
+    <fieldset class="border-0 p-0 m-0" [disabled]="!canWrite">
 
     <div *ngFor="let depot of depots; let di = index" class="card">
       <!-- Titre dépôt + totaux -->

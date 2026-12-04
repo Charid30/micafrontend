@@ -221,6 +221,12 @@ fieldset {
     padding-right: 2.25rem;
     text-overflow: ellipsis;
   }
+  /* Rapport archive : pastille flottante en bas a droite, au-dessus des barres fixes ;
+     purement informative, elle laisse passer les clics vers le tableau en dessous */
+  .bandeau-flottant {
+    @apply fixed right-4 bottom-24 z-40 flex max-w-xs items-center gap-2 rounded-full border border-primary-200
+           bg-[#f0faf3]/95 px-4 py-2 shadow-lg backdrop-blur pointer-events-none animate-fade-in-down lg:bottom-5 lg:right-6;
+  }
   .label {
     @apply block text-sm font-medium text-primary-700 mb-1;
   }
@@ -464,6 +470,11 @@ fieldset {
 }
 
 @media (max-width: 767.98px) {
+  /* Rapport archive : au-dessus de la barre d'enregistrement flottante */
+  .bandeau-flottant {
+    bottom: calc(var(--hauteur-barre-mobile) + 5rem);
+    right: 0.75rem;
+  }
   /* Barre d'enregistrement : carte flottante juste au-dessus de la navigation */
   .save-bar {
     left: 0.75rem;
@@ -714,4 +725,15 @@ fieldset {
   .carte-alerte-mobile {
     @apply flex gap-3 rounded-[14px] bg-white p-3.5 shadow-[0_1px_4px_rgba(11,43,38,0.06)] active:bg-primary-50;
   }
+}
+
+/* Lecture seule (jour passe, rapport archive, droits) : champs desactives aussi lisibles
+   que les donnees du jour, sans voile ; :where() garde une priorite nulle pour que les
+   classes posees sur un champ (ex. colonne N-1 grisee de la veille marche) l'emportent */
+:where(fieldset:disabled) :where(input, select, textarea) {
+  color: theme('colors.gray.800');
+  -webkit-text-fill-color: currentColor;
+  background-color: #fff;
+  opacity: 1;
+  cursor: default;
 }

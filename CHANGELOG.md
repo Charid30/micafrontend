@@ -12,6 +12,15 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.7.1] – 04/12/2026
+
+### Lecture seule sans voile
+- Écrans de saisie en lecture seule (période passée, rapport archivé, droits en lecture) : le voile
+  semi-transparent qui teintait toute la page en vert est supprimé. Les données s'affichent comme celles
+  du jour, simplement non modifiables.
+- Bandeau « Rapport archivé » : pastille flottante en bas à droite (au-dessus des barres sur mobile),
+  qui ne masque plus le haut de la page et laisse passer les clics.
+
 ## [2.7.0] – 03/12/2026
 
 ### Messagerie : messages envoyés repensés
