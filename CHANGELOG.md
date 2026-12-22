@@ -12,6 +12,16 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.8.0] – 22/12/2026
+
+### Historique des connexions (administrateurs)
+- Nouvel écran Administration > Connexions : connexions réussies et refusées de tous les comptes (date,
+  compte, motif du refus, appareil, adresse IP), y compris les essais sans compte reconnu.
+- Filtres : compte, adresse IP ou début d'adresse, résultat, période ; résumé des dernières 24 heures ;
+  adresses bannies signalées ; navigateur déclaré au clic sur une ligne.
+- Détection d'intrusion : un clic sur une adresse ouvre ses connexions.
+- Journal d'audit : filtre par adresse IP.
+
 ## [2.7.1] – 04/12/2026
 
 ### Lecture seule sans voile
