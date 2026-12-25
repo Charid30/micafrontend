@@ -12,6 +12,15 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.8.2] – 25/12/2026
+
+### Police Geist
+- Geist remplace Inter sur toute la plateforme, graphiques compris ; Geist Mono pour les codes, matricules
+  et chemins. Fichiers hébergés avec l'application (aucun appel à un site externe).
+- Police définie à un seul endroit : variables `--police-texte` et `--police-code` de `src/styles.scss`.
+- Tableaux : chiffres de même largeur (colonnes alignées) et séparateur de milliers plus visible.
+- Les documents PDF restent en Times New Roman.
+
 ## [2.8.1] – 25/12/2026
 
 ### Session

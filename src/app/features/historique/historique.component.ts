@@ -97,7 +97,8 @@ export class HistoriqueComponent implements OnInit {
 
   /** compact : petits graphiques (pas de légende Chart.js, la légende commune est au-dessus) */
   private options(compact: boolean, borne: { min: number; max: number; pas: number } | null = null): ChartConfiguration<'line'>['options'] {
-    const police = { family: "'Inter', system-ui, sans-serif", size: 11 };
+    // Le canevas n'herite pas de la police de la page : on lit la variable commune (styles.scss)
+    const police = { family: getComputedStyle(document.documentElement).getPropertyValue('--police-texte').trim(), size: 11 };
     return {
       responsive: true,
       maintainAspectRatio: false,

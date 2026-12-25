@@ -12,6 +12,7 @@
    Styles globaux MICA (Tailwind CSS 3.4)
    - Couleurs : utiliser la palette primary-* / forest-* de tailwind.config.js
      (pas de style="color:#..." dans les templates)
+   - Police : font-sans (par defaut) et font-mono, definies par --police-texte et --police-code
    - Responsive : menu en tiroir sous 1024 px (lg), classes partagees ci-dessous :
        .page-header / .page-actions  en-tete de page (empile sur mobile)
        .save-bar + .has-save-bar     actions de saisie fixees en bas sous lg
@@ -43,99 +44,61 @@
   animation: fade-in-down 0.25s ease-out;
 }
 
-/* Police Inter auto-hebergee (public/fonts/inter, @fontsource/inter 5.3.0, licence SIL OFL 1.1 :
-   public/fonts/inter/LICENSE.txt). Pas de Google Fonts : la CSP de production n'autorise
-   que font-src 'self' data:. Graisses 300-700, sous-ensembles latin + latin-ext. */
-/* inter-latin-ext-300-normal */
+/* Polices Geist et Geist Mono auto-hebergees (public/fonts/geist, @fontsource-variable 5.3.1, licence
+   SIL OFL 1.1). Pas de Google Fonts : la CSP de production n'autorise que font-src 'self' data:.
+   Un seul fichier par sous-ensemble pour toutes les graisses (100-900).
+   Changer de police : ajouter ses @font-face puis modifier --police-texte / --police-code ci-dessous,
+   rien d'autre (Tailwind font-sans / font-mono et les graphiques lisent ces variables). */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Geist';
   font-style: normal;
   font-display: swap;
-  font-weight: 300;
-  src: url('/fonts/inter/inter-latin-ext-300-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  src: url('/fonts/geist/geist-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
-/* inter-latin-300-normal */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Geist';
   font-style: normal;
   font-display: swap;
-  font-weight: 300;
-  src: url('/fonts/inter/inter-latin-300-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  src: url('/fonts/geist/geist-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
-/* inter-latin-ext-400-normal */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Geist Mono';
   font-style: normal;
   font-display: swap;
-  font-weight: 400;
-  src: url('/fonts/inter/inter-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  src: url('/fonts/geist/geist-mono-latin-ext-wght-normal.woff2') format('woff2');
   unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
-/* inter-latin-400-normal */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Geist Mono';
   font-style: normal;
   font-display: swap;
-  font-weight: 400;
-  src: url('/fonts/inter/inter-latin-400-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  src: url('/fonts/geist/geist-mono-latin-wght-normal.woff2') format('woff2');
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
-/* inter-latin-ext-500-normal */
+/* Separateur de milliers (espace fine insecable U+202F) : absent de Geist et trop etroit dans la police de
+   remplacement (« 52 650 » se lisait « 52650 »). Petite police locale contenant ce seul caractere, largeur 1/4 em. */
 @font-face {
-  font-family: 'Inter';
+  font-family: 'Separateur milliers';
   font-style: normal;
   font-display: swap;
-  font-weight: 500;
-  src: url('/fonts/inter/inter-latin-ext-500-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+  font-weight: 100 900;
+  src: url('/fonts/separateur-milliers.woff2') format('woff2');
+  unicode-range: U+202F;
 }
-/* inter-latin-500-normal */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url('/fonts/inter/inter-latin-500-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+
+:root {
+  --police-texte: 'Separateur milliers', 'Geist', system-ui, sans-serif;
+  --police-code: 'Geist Mono', ui-monospace, Consolas, monospace;   /* codes, matricules, chemins */
 }
-/* inter-latin-ext-600-normal */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('/fonts/inter/inter-latin-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-/* inter-latin-600-normal */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 600;
-  src: url('/fonts/inter/inter-latin-600-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
-/* inter-latin-ext-700-normal */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url('/fonts/inter/inter-latin-ext-700-normal.woff2') format('woff2');
-  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-}
-/* inter-latin-700-normal */
-@font-face {
-  font-family: 'Inter';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 700;
-  src: url('/fonts/inter/inter-latin-700-normal.woff2') format('woff2');
-  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
-}
+
+/* Tableaux et champs : chiffres de meme largeur, pour que les colonnes de nombres s'alignent */
+table, input { font-variant-numeric: tabular-nums; }
 
 /* Variables globales */
 :root {

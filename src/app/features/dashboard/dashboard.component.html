@@ -39,7 +39,7 @@
           <span class="text-xs text-gray-500">en jours</span>
         </div>
         <div *ngFor="let s of stats?.stocksInterieurs" class="flex items-center gap-2.5 py-1">
-          <span class="w-[4.5rem] truncate text-[13px] font-semibold text-primary-700">{{ s.produit }}</span>
+          <span class="w-20 truncate text-[13px] font-semibold text-primary-700">{{ s.produit }}</span>
           <div class="h-2 flex-1 overflow-hidden rounded bg-primary-50">
             <div class="h-2 rounded" [style.width.%]="largeurAutonomie(s.autonomie)" [ngClass]="fondCouleur(s.couleur)"></div>
           </div>

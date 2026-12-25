@@ -46,7 +46,9 @@ module.exports = {
         success: '#16a34a',
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        // Valeurs dans src/styles.scss (:root) : ne pas ecrire de nom de police ailleurs
+        sans: ['var(--police-texte)'],
+        mono: ['var(--police-code)'],
       },
     },
   },
