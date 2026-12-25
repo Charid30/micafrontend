@@ -12,6 +12,13 @@ partagent le même numéro majeur.mineur ; le correctif avance séparément quan
 Changer de version : `npm version correctif|mineur|majeur` (ou `npm version 2.1.0`). Le numéro est
 recopié automatiquement dans `src/app/version.ts`. Puis `git push --follow-tags`.
 
+## [2.8.1] – 25/12/2026
+
+### Session
+- Fermeture après 15 minutes sans activité (durée fixée par le serveur), avertissement une minute avant.
+- Le serveur est prévenu de l'activité toutes les 2 minutes au lieu de 5 : la session n'est plus fermée
+  nettement avant la durée prévue.
+
 ## [2.8.0] – 22/12/2026
 
 ### Historique des connexions (administrateurs)

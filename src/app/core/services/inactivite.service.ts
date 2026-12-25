@@ -36,9 +36,10 @@ export class InactiviteService {
 
   private readonly surActivite = () => this.marquer();
 
-  private get limiteMs(): number { return (this.auth.currentUser?.session_inactivite_minutes || 30) * 60000; }
-  // Prevenir le serveur au plus tous les tiers de la duree (5 minutes au maximum)
-  private get pingMs(): number { return Math.min(5 * 60000, this.limiteMs / 3); }
+  private get limiteMs(): number { return (this.auth.currentUser?.session_inactivite_minutes || 15) * 60000; }
+  // Prevenir le serveur au plus toutes les 2 minutes : un delai plus long lui ferait fermer la session
+  // nettement avant la duree prevue, sans l'avertissement affiche a l'ecran
+  private get pingMs(): number { return Math.min(2 * 60000, this.limiteMs / 3); }
 
   demarrer(): void {
     if (this.minuteur) return;
